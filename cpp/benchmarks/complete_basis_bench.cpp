@@ -6,6 +6,7 @@
 #include <iomanip>
 #include <iostream>
 #include <numeric>
+#include <random>
 #include <vector>
 
 using namespace std::chrono;
@@ -16,12 +17,9 @@ int main() {
   constexpr int k = 127;
   constexpr int trials = 1000;
 
-  std::vector<nddgen::Upauli128> base;
-  base.reserve(k);
-  for (int i = 0; i < k; ++i) {
-    const int bit_index = n - i - 1;
-    base.emplace_back(uint128_t(1) << (bit_index - 64), 0);
-  }
+  std::mt19937_64 rng(42);
+  std::vector<nddgen::Upauli128> base = nddgen::gen_symplectic_basis(n, rng);
+  base.resize(k);
 
   std::vector<double> timings_us;
   timings_us.reserve(trials);
@@ -56,12 +54,11 @@ int main() {
   std::cout << std::fixed << std::setprecision(3);
   std::cout << "complete_symplectic_basis benchmark (n=128, k=127, "
                "trials=1000)\n";
-  std::cout << "min(us): " << *min_it << "\n";
-  std::cout << "max(us): " << *max_it << "\n";
-  std::cout << "mean(us): " << mean << "\n";
+  std::cout << "   min(us): " << *min_it << "\n";
+  std::cout << "   max(us): " << *max_it << "\n";
+  std::cout << "  mean(us): " << mean << "±" << 2 * sem << "\n";
   std::cout << "median(us): " << median << "\n";
-  std::cout << "std(us): " << stddev << "\n";
-  std::cout << "sem(us): " << sem << "\n";
+  std::cout << "   std(us): " << stddev << "\n";
 
   return 0;
 }
