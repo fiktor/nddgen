@@ -1,8 +1,12 @@
 #include <pybind11/numpy.h>
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
+#include <pybind11/stl_bind.h>
 
 #include "upauli.hpp"
+
+#include <optional>
+#include <stdexcept>
 
 namespace py = pybind11;
 using namespace nddgen;
@@ -36,6 +40,34 @@ py::buffer_info make_vector_buffer(UpauliVector &vec) {
 }
 
 } // namespace
+
+std::vector<std::string>
+py_complete_symplectic_basis(const std::vector<std::string> &partial,
+                             std::optional<int> n, bool check) {
+  if (partial.empty() && !n.has_value()) {
+    throw std::invalid_argument(
+        "Either provide a non-empty partial basis or specify n explicitly.");
+  }
+  if (n.has_value() && (n.value() <= 0 || n.value() > 128)) {
+    throw std::invalid_argument("n must be in [1, 128]");
+  }
+  const std::size_t deduced_n =
+      n.has_value() ? static_cast<std::size_t>(n.value())
+                    : partial.front().size();
+  if (deduced_n == 0 || deduced_n > 128) {
+    throw std::invalid_argument("n must be in [1, 128]");
+  }
+  for (const auto &s : partial) {
+    if (s.size() != deduced_n) {
+      throw std::invalid_argument("All Pauli strings must have the same length");
+    }
+  }
+
+  auto basis = pauli_strings_to_upauli(partial);
+  basis.resize(partial.size());
+  complete_symplectic_basis(static_cast<int>(deduced_n), basis, check);
+  return upauli_to_pauli_strings(basis, deduced_n);
+}
 
 PYBIND11_MODULE(nddgen_cpp, m) {
   m.doc() = R"doc(
@@ -95,4 +127,27 @@ Convert compact (x, z) masks back to Pauli strings of length n.
 
 The same bit-ordering convention is used as in ``strings_to_upauli``: the bit j
 of the masks corresponds to s[n - j - 1].)doc");
+
+  m.def("complete_symplectic_basis", &py_complete_symplectic_basis,
+        py::arg("partial_basis"), py::arg("n") = std::nullopt,
+        py::arg("check") = true,
+        R"doc(
+Complete an isotropic partial basis to a full symplectic basis.
+
+Parameters
+----------
+partial_basis : Sequence[str]
+    Pauli strings of length n forming an isotropic set (over F2).
+n : int | None
+    Length of the strings. If omitted, inferred from ``partial_basis``.
+check : bool
+    When True, validate that the input is isotropic before completing.
+
+Returns
+-------
+list[str]
+    A list of length 2n: first n are v_0..v_{n-1} (with the first k entries
+    matching the input), next n are w_0..w_{n-1}, satisfying
+    omega(v_i, w_j) = delta_ij and omega(v_i, v_j) = omega(w_i, w_j) = 0.
+)doc");
 }

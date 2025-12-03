@@ -17,6 +17,7 @@ like ["XXXX", "XXII", "ZZZZ"]. There are 3 ways this data can be represented:
 from .nddgen_cpp import (
     Upauli128,
     UpauliVector,
+    complete_symplectic_basis,
     strings_to_upauli,
     upauli_to_strings,
 )
@@ -24,6 +25,7 @@ from .nddgen_cpp import (
 __all__ = [
     "Upauli128",
     "UpauliVector",
+    "complete_symplectic_basis",
     "strings_to_upauli",
     "upauli_to_strings",
 ]

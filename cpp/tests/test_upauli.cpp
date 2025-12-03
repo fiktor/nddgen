@@ -46,3 +46,26 @@ TEST_CASE("Supports high bits") {
   CHECK(s[0] == 'X');
   CHECK(s.back() == 'I');
 }
+
+TEST_CASE("Complete symplectic basis") {
+  const int n = 4;
+  std::vector<std::string> partial = {"XIII", "IXII"};
+  auto upaulis = nddgen::pauli_strings_to_upauli(partial);
+  nddgen::complete_symplectic_basis(n, upaulis, true);
+  REQUIRE(upaulis.size() == static_cast<std::size_t>(2 * n));
+  // First k unchanged.
+  CHECK(upauli_to_pauli_string(upaulis[0], n) == partial[0]);
+  CHECK(upauli_to_pauli_string(upaulis[1], n) == partial[1]);
+
+  auto v = [&](int i) -> const Upauli128 & { return upaulis[static_cast<std::size_t>(i)]; };
+  auto w = [&](int i) -> const Upauli128 & { return upaulis[static_cast<std::size_t>(n + i)]; };
+
+  for (int i = 0; i < n; ++i) {
+    for (int j = 0; j < n; ++j) {
+      CAPTURE(i, j);
+      CHECK(nddgen::omega(v(i), v(j)) == 0);
+      CHECK(nddgen::omega(w(i), w(j)) == 0);
+      CHECK(nddgen::omega(v(i), w(j)) == (i == j ? 1 : 0));
+    }
+  }
+}

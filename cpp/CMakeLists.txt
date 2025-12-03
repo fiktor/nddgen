@@ -12,6 +12,7 @@ find_package(Catch2 3 CONFIG REQUIRED)
 
 add_library(upauli STATIC
     src/upauli.cpp
+    src/basis_completion.cpp
 )
 target_include_directories(upauli PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_compile_features(upauli PUBLIC cxx_std_23)
@@ -32,3 +33,8 @@ add_executable(upauli_tests
 target_link_libraries(upauli_tests PRIVATE upauli Catch2::Catch2WithMain)
 include(Catch)
 catch_discover_tests(upauli_tests)
+
+add_executable(complete_basis_bench
+    benchmarks/complete_basis_bench.cpp
+)
+target_link_libraries(complete_basis_bench PRIVATE upauli)
