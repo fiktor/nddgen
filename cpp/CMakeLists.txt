@@ -8,6 +8,7 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 find_package(Python3 COMPONENTS Interpreter Development NumPy REQUIRED)
 find_package(pybind11 CONFIG REQUIRED)
+find_package(Catch2 3 CONFIG REQUIRED)
 
 add_library(upauli STATIC
     src/upauli.cpp
@@ -28,5 +29,6 @@ enable_testing()
 add_executable(upauli_tests
     tests/test_upauli.cpp
 )
-target_link_libraries(upauli_tests PRIVATE upauli)
-add_test(NAME upauli_tests COMMAND upauli_tests)
+target_link_libraries(upauli_tests PRIVATE upauli Catch2::Catch2WithMain)
+include(Catch)
+catch_discover_tests(upauli_tests)
