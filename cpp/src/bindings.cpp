@@ -1,0 +1,98 @@
+#include <pybind11/numpy.h>
+#include <pybind11/pybind11.h>
+#include <pybind11/stl.h>
+
+#include "upauli.hpp"
+
+namespace py = pybind11;
+using namespace nddgen;
+
+using UpauliVector = std::vector<Upauli128>;
+
+PYBIND11_MAKE_OPAQUE(UpauliVector);
+
+namespace {
+
+py::buffer_info make_upauli_buffer(Upauli128 &p) {
+  auto *data = reinterpret_cast<std::uint64_t *>(&p);
+  return py::buffer_info(data, sizeof(std::uint64_t),
+                         py::format_descriptor<std::uint64_t>::format(), 1,
+                         std::vector<py::ssize_t>{4},
+                         std::vector<py::ssize_t>{
+                             static_cast<py::ssize_t>(sizeof(std::uint64_t))});
+}
+
+py::buffer_info make_vector_buffer(UpauliVector &vec) {
+  auto *data =
+      vec.empty() ? nullptr : reinterpret_cast<std::uint64_t *>(vec.data());
+  return py::buffer_info(
+      data, sizeof(std::uint64_t),
+      py::format_descriptor<std::uint64_t>::format(), 2,
+      std::vector<py::ssize_t>{static_cast<py::ssize_t>(vec.size()),
+                               static_cast<py::ssize_t>(4)},
+      std::vector<py::ssize_t>{
+          static_cast<py::ssize_t>(sizeof(Upauli128)),
+          static_cast<py::ssize_t>(sizeof(std::uint64_t))});
+}
+
+} // namespace
+
+PYBIND11_MODULE(nddgen_cpp, m) {
+  m.doc() = R"doc(
+nddgen C++ bindings.
+
+Pauli strings are encoded as a pair of unsigned 128-bit integers (x, z). For a
+Pauli string s of length n, the bit j of x and z corresponds to the character
+s[n - j - 1]. The mapping is I -> (0, 0), X -> (1, 0), Z -> (0, 1), Y -> (1, 1).
+)doc";
+
+  py::class_<Upauli128>(m, "Upauli128", py::buffer_protocol())
+      .def(py::init<>())
+      .def_property_readonly(
+          "x", [](const Upauli128 &p) { return py::int_(p.x); },
+          "Unsigned 128-bit X mask.")
+      .def_property_readonly(
+          "z", [](const Upauli128 &p) { return py::int_(p.z); },
+          "Unsigned 128-bit Z mask.")
+      .def_buffer([](Upauli128 &p) { return make_upauli_buffer(p); })
+      .def("__repr__", [](const Upauli128 &) { return "<Upauli128>"; });
+
+  py::class_<UpauliVector>(m, "UpauliVector", py::buffer_protocol())
+      .def(py::init<>())
+      .def("__len__", [](const UpauliVector &v) { return v.size(); })
+      .def(
+          "__getitem__",
+          [](const UpauliVector &v, std::size_t i) {
+            if (i >= v.size()) throw py::index_error();
+            return v[i];
+          },
+          py::return_value_policy::copy)
+      .def_buffer([](UpauliVector &vec) { return make_vector_buffer(vec); })
+      .def("__iter__",
+           [](const UpauliVector &v) {
+             return py::make_iterator(v.begin(), v.end());
+           },
+           py::keep_alive<0, 1>())
+      .def("__repr__", [](const UpauliVector &v) {
+        return "<UpauliVector size=" + std::to_string(v.size()) + ">";
+      });
+
+  m.def("strings_to_upauli", &pauli_strings_to_upauli, py::arg("paulis"),
+        R"doc(
+Convert a list of Pauli strings to compact (x, z) masks.
+
+Each Pauli string must contain only the characters I, X, Y, Z and must have the
+same length n with 1 <= n <= 128. The returned vector can be inspected with
+``np.asarray(vec, dtype=np.uint64).view(np.uint64).reshape(len(vec), 4)``, where
+each row stores (x_low, x_high, z_low, z_high).
+
+Convention: the bit j of the masks encodes s[n - j - 1].)doc");
+
+  m.def("upauli_to_strings", &upauli_to_pauli_strings, py::arg("vectors"),
+        py::arg("n"),
+        R"doc(
+Convert compact (x, z) masks back to Pauli strings of length n.
+
+The same bit-ordering convention is used as in ``strings_to_upauli``: the bit j
+of the masks corresponds to s[n - j - 1].)doc");
+}

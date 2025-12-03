@@ -1,0 +1,32 @@
+cmake_minimum_required(VERSION 3.15)
+
+project(nddgen_cpp LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+
+find_package(Python3 COMPONENTS Interpreter Development NumPy REQUIRED)
+find_package(pybind11 CONFIG REQUIRED)
+
+add_library(upauli STATIC
+    src/upauli.cpp
+)
+target_include_directories(upauli PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_compile_features(upauli PUBLIC cxx_std_23)
+
+pybind11_add_module(nddgen_cpp
+    src/bindings.cpp
+)
+target_link_libraries(nddgen_cpp PRIVATE upauli)
+
+install(TARGETS nddgen_cpp
+    LIBRARY DESTINATION ${CMAKE_SOURCE_DIR}/python/nddgen
+)
+
+enable_testing()
+add_executable(upauli_tests
+    tests/test_upauli.cpp
+)
+target_link_libraries(upauli_tests PRIVATE upauli)
+add_test(NAME upauli_tests COMMAND upauli_tests)
