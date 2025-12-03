@@ -69,3 +69,20 @@ TEST_CASE("Complete symplectic basis") {
     }
   }
 }
+
+TEST_CASE("Generate symplectic basis random") {
+  std::mt19937_64 rng(1234);
+  const int n = 8;
+  auto basis = nddgen::gen_symplectic_basis(n, rng);
+  REQUIRE(basis.size() == static_cast<std::size_t>(2 * n));
+  auto v = [&](int i) -> const Upauli128 & { return basis[static_cast<std::size_t>(i)]; };
+  auto w = [&](int i) -> const Upauli128 & { return basis[static_cast<std::size_t>(n + i)]; };
+  for (int i = 0; i < n; ++i) {
+    for (int j = 0; j < n; ++j) {
+      CAPTURE(i, j);
+      CHECK(nddgen::omega(v(i), v(j)) == 0);
+      CHECK(nddgen::omega(w(i), w(j)) == 0);
+      CHECK(nddgen::omega(v(i), w(j)) == (i == j ? 1 : 0));
+    }
+  }
+}

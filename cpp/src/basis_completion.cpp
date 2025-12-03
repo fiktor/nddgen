@@ -135,4 +135,72 @@ void complete_symplectic_basis(int n, std::vector<Upauli128> &partial_basis,
   }
   bc.complete_basis();
 }
+
+namespace {
+uint128_t mask_for_n(int n) {
+  if (n == 128) {
+    return ~uint128_t{0};
+  }
+  return (uint128_t{1} << n) - 1;
+}
+
+Upauli128 random_upauli(int n, std::mt19937_64 &rng) {
+  const uint128_t mask = mask_for_n(n);
+  return Upauli128{make_uint128(rng(), rng()) & mask,
+                   make_uint128(rng(), rng()) & mask};
+}
+
+void orthogonalize(Upauli128 &w, const std::vector<Upauli128> &v,
+                   const Upauli128 *wvec, int count) {
+  for (int i = 0; i < count; ++i) {
+    const auto &vi = v[static_cast<std::size_t>(i)];
+    const auto &wi = wvec[static_cast<std::size_t>(i)];
+    if (omega(w, wi)) {
+      w.add(vi);
+    }
+    if (omega(w, vi)) {
+      w.add(wi);
+    }
+  }
+}
+
+void ensure_pairing(const Upauli128 &v, Upauli128 &w) {
+  if (omega(v, w) == 1) {
+    return;
+  }
+  if (v.z != 0) {
+    w.x ^= v.z & -v.z;
+    return;
+  }
+  if (v.x != 0) {
+    w.z ^= v.x & -v.x;
+    return;
+  }
+  throw std::runtime_error("Zero vector encountered when pairing.");
+}
+} // namespace
+
+std::vector<Upauli128> gen_symplectic_basis(int n, std::mt19937_64 &rng) {
+  if (n <= 0 || n > 128) {
+    throw std::invalid_argument("n must be in [1, 128]");
+  }
+  std::vector<Upauli128> basis(static_cast<std::size_t>(2 * n));
+  Upauli128 *ws = basis.data() + n;
+
+  for (int j = 0; j < n; ++j) {
+    Upauli128 v;
+    do {
+      v = random_upauli(n, rng);
+      orthogonalize(v, basis, ws, j);
+    } while (v.x == 0 && v.z == 0);
+    basis[j] = v;
+
+    Upauli128 w = random_upauli(n, rng);
+    ensure_pairing(v, w);
+    orthogonalize(w, basis, ws, j);
+    ws[j] = w;
+  }
+
+  return basis;
+}
 } // namespace nddgen

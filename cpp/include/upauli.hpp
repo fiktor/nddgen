@@ -3,6 +3,7 @@
 #include <bit>
 #include <cstddef>
 #include <cstdint>
+#include <random>
 #include <string>
 #include <utility>
 #include <vector>
@@ -52,5 +53,8 @@ inline int omega(const Upauli128 &a, const Upauli128 &b) {
 // first n entries are v_0..v_{n-1} and the remaining are w_0..w_{n-1}.
 void complete_symplectic_basis(int n, std::vector<Upauli128> &partial_basis,
                                bool check = true);
+
+// Generate a random symplectic basis (v_0..v_{n-1}, w_0..w_{n-1}).
+std::vector<Upauli128> gen_symplectic_basis(int n, std::mt19937_64 &rng);
 
 } // namespace nddgen
