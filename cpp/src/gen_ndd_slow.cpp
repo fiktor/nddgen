@@ -16,7 +16,7 @@ static inline uint8_t f4_val(int xb, int zb) {
 }
 
 // check Y-free: no coordinate with (x,z)=(1,1)
-static inline bool is_y_free(const Upauli128 &u) { return u.x & u.z == 0; }
+static inline bool is_y_free(const Upauli128 &u) { return (u.x & u.z) == 0; }
 
 // full-coverage for a pair: every coordinate non-zero in at least one
 static inline bool full_coverage_pair(const Upauli128 &u1, const Upauli128 &u2,
