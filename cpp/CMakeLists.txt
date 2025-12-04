@@ -13,6 +13,7 @@ find_package(Catch2 3 CONFIG REQUIRED)
 add_library(upauli STATIC
     src/upauli.cpp
     src/basis_completion.cpp
+    src/gen_ndd_slow.cpp
 )
 target_include_directories(upauli PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_compile_features(upauli PUBLIC cxx_std_23)

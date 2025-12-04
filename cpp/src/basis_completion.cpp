@@ -137,15 +137,8 @@ void complete_symplectic_basis(int n, std::vector<Upauli128> &partial_basis,
 }
 
 namespace {
-uint128_t mask_for_n(int n) {
-  if (n == 128) {
-    return ~uint128_t{0};
-  }
-  return (uint128_t{1} << n) - 1;
-}
-
 Upauli128 random_upauli(int n, std::mt19937_64 &rng) {
-  const uint128_t mask = mask_for_n(n);
+  const uint128_t mask = uint128_mask(n);
   return Upauli128{make_uint128(rng(), rng()) & mask,
                    make_uint128(rng(), rng()) & mask};
 }

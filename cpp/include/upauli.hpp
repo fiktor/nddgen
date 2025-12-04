@@ -20,7 +20,12 @@ struct Upauli128 {
     x ^= o.x;
     z ^= o.z;
   }
+  int weight() const { return std::popcount(x | z); }
 };
+
+inline bool operator==(const Upauli128 &a, const Upauli128 &b) {
+  return a.x == b.x && a.z == b.z;
+}
 
 // Convert a single Pauli string (characters I, X, Y, Z) into its binary
 // representation. The bit j of x/z encodes s[n - j - 1].
@@ -55,4 +60,34 @@ void complete_symplectic_basis(int n, std::vector<Upauli128> &partial_basis,
 // Generate a random symplectic basis (v_0..v_{n-1}, w_0..w_{n-1}).
 std::vector<Upauli128> gen_symplectic_basis(int n, std::mt19937_64 &rng);
 
+// Mask with lower $n$ bits set.
+inline uint128_t uint128_mask(int n) {
+  if (n == 128) {
+    return ~uint128_t{0};
+  }
+  return (uint128_t{1} << n) - 1;
+}
+
+// Finds Y-free pairs $(u_1, u_2)$ in S⟂\S achieving full bit coverage.
+//
+// Definitions:
+// * $V = \mathbb{F}_4^n$, $\mathbb{F}_4 = \{0, 1, a, 1+a\}$.
+// * Symplecitc basis $\{v_i, w_i\}_{i=0}^{n-1}$ satisfies
+//     + $\omega(v_i, v_j) = \omega(w_i, w_j) = 0$,
+//     + $\omega(v_i, w_j) = \delta_{ij}$.
+// * $\mathcal{S} = \span(v_0, \dots, v_{n-2})$,
+// * $\mathcal{S}^{\perp} = \span(\mathcal{S}, v_{n-1}, w_{n-1})$,
+// * $u \in V$ is Y-free if all its components are in $\{0, 1, a\}$.
+// * Coverage of $U \subset V$ is the set of indices $j$ for which there is
+//   $u \in U$ with $u_j \neq 0$. Coverage is full if it is $\{0, \dots, n-1\}$.
+//
+// Args:
+//   n - dimension of $V = \mathbb{F}_4^n$.
+//   vs, ws - symplectic basis in $\mathbb{F}_4^n$ (each half contains $n$ elements)
+//   num_solutions - desired number of solutions
+//   rng - pseudo-random number generator
+//   out - resulting solutions are (out[0], out[1]), (out[2], out[3]), ...
+//       The number of pairs is not guaranteed to be equal to num_solutions.
+bool gen_ndd_slow(int n, const Upauli128 *vs, const Upauli128 *ws, int num_solutions,
+                  std::mt19937_64 &rng, std::vector<Upauli128> &out);
 } // namespace nddgen
