@@ -35,7 +35,13 @@ target_link_libraries(upauli_tests PRIVATE upauli Catch2::Catch2WithMain)
 include(Catch)
 catch_discover_tests(upauli_tests)
 
-add_executable(complete_basis_bench
-    benchmarks/complete_basis_bench.cpp
+add_executable(bench_complete_basis
+    benchmarks/bench_complete_basis.cpp
 )
-target_link_libraries(complete_basis_bench PRIVATE upauli)
+target_link_libraries(bench_complete_basis PRIVATE upauli)
+
+add_executable(bench_gen_ndd
+    benchmarks/bench_gen_ndd.cpp
+    src/utils_bench.cpp
+)
+target_link_libraries(bench_gen_ndd PRIVATE upauli)
