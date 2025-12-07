@@ -21,6 +21,64 @@ struct Upauli128 {
     z ^= o.z;
   }
   int weight() const { return std::popcount(x | z); }
+
+  // Apply transform that maps operator `c` into Y (used to enforce avoidance).
+  inline void apply_ctoY_transform(char c) {
+    switch (c) {
+    case 'X':
+      z ^= x;
+      break;
+    case 'x': {
+      const uint128_t tmp = z ^ x;
+      z = x;
+      x = tmp;
+      break;
+    }
+    case 'Z':
+      x ^= z;
+      break;
+    case 'z': {
+      const uint128_t tmp = x ^ z;
+      x = z;
+      z = tmp;
+      break;
+    }
+    case 'y':
+      std::swap(x, z);
+      break;
+    default: // 'Y' or unsupported -> identity
+      break;
+    }
+  }
+
+  // Inverse of apply_ctoY_transform: map Y back to requested operator `c`.
+  inline void apply_Ytoc_transform(char c) {
+    switch (c) {
+    case 'X':
+      z ^= x;
+      break;
+    case 'x': {
+      const uint128_t tmp = z ^ x;
+      x = z;
+      z = tmp;
+      break;
+    }
+    case 'Z':
+      x ^= z;
+      break;
+    case 'z': {
+      const uint128_t tmp = x ^ z;
+      z = x;
+      x = tmp;
+      break;
+    }
+    case 'y':
+      std::swap(x, z);
+      break;
+    default: // 'Y' or unsupported -> identity
+      break;
+    }
+  }
 };
 
 inline bool operator==(const Upauli128 &a, const Upauli128 &b) {

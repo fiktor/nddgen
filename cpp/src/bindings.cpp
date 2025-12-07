@@ -87,7 +87,8 @@ std::optional<UpauliVector> py_gen_ndd(const UpauliVector &basis,
                                        std::optional<std::uint64_t> seed,
                                        int num_solutions,
                                        const std::string &method,
-                                       std::optional<int> n_opt) {
+                                       std::optional<int> n_opt,
+                                       char avoid) {
   if (method != "slow") {
     throw std::invalid_argument("Only method='slow' is supported currently.");
   }
@@ -105,14 +106,27 @@ std::optional<UpauliVector> py_gen_ndd(const UpauliVector &basis,
     throw std::invalid_argument("basis must have length 2n");
   }
 
+  if (std::string("XYZxyz").find(avoid) == std::string::npos) {
+    throw std::invalid_argument("avoid must be one of X, Y, Z, x, y, z");
+  }
+
   std::mt19937_64 rng(seed.has_value() ? seed.value()
                                        : std::random_device{}());
 
+  UpauliVector basis_work = basis;
+  for (auto &p : basis_work) {
+    p.apply_ctoY_transform(avoid);
+  }
+
   UpauliVector out;
   const bool ok =
-      gen_ndd_slow(n, basis.data(), basis.data() + n, num_solutions, rng, out);
+      gen_ndd_slow(n, basis_work.data(), basis_work.data() + n, num_solutions,
+                   rng, out);
   if (!ok) {
     return std::nullopt;
+  }
+  for (auto &p : out) {
+    p.apply_Ytoc_transform(avoid);
   }
   return out;
 }
@@ -226,6 +240,7 @@ UpauliVector
   m.def("gen_ndd", &py_gen_ndd, py::arg("basis"),
         py::arg("seed") = std::nullopt, py::arg("num_solutions") = 1,
         py::arg("method") = "slow", py::arg("n") = std::nullopt,
+        py::arg("avoid") = 'Y',
         R"doc(
 Generate Y-free pairs satisfying Conjecture 1 for a given symplectic basis.
 
@@ -241,6 +256,9 @@ method : str
     Currently only "slow" is supported.
 n : int | None
     Number of qubits. If omitted, inferred as half the length of basis.
+avoid : {'X','Y','Z','x','y','z'}
+    Operator to avoid; Y/y means Y-free (default). Upper/lower variants select
+    different internal basis transforms for the same avoided operator.
 
 Returns
 -------

@@ -120,6 +120,22 @@ TEST_CASE("gen_ndd_slow fails when Conjecture 1 precondition is violated") {
   CHECK(out.empty());
 }
 
+TEST_CASE("apply_ctoY_transform and inverse") {
+  const std::string ops = "XYZxyz";
+  Upauli128 original{};
+  original.x = 0b101101; // random pattern
+  original.z = 0b011010;
+
+  for (char c : ops) {
+    CAPTURE(c);
+    Upauli128 transformed = original;
+    transformed.apply_ctoY_transform(c);
+    CHECK((transformed == original) == (c == 'Y'));
+    transformed.apply_Ytoc_transform(c);
+    CHECK(transformed == original);
+  }
+}
+
 TEST_CASE("Generate symplectic basis random") {
   std::mt19937_64 rng(1234);
   const int n = 8;
