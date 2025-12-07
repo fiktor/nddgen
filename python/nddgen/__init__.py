@@ -18,6 +18,7 @@ from .nddgen_cpp import (
     Upauli128,
     UpauliVector,
     complete_symplectic_basis,
+    gen_ndd,
     strings_to_upauli,
     upauli_to_strings,
 )
@@ -26,6 +27,7 @@ __all__ = [
     "Upauli128",
     "UpauliVector",
     "complete_symplectic_basis",
+    "gen_ndd",
     "strings_to_upauli",
     "upauli_to_strings",
 ]

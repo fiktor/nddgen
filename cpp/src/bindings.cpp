@@ -83,6 +83,40 @@ UpauliVector py_complete_symplectic_basis_upauli(UpauliVector partial, int n,
   return partial;
 }
 
+std::optional<UpauliVector> py_gen_ndd(const UpauliVector &basis,
+                                       std::optional<std::uint64_t> seed,
+                                       int num_solutions,
+                                       const std::string &method,
+                                       std::optional<int> n_opt) {
+  if (method != "slow") {
+    throw std::invalid_argument("Only method='slow' is supported currently.");
+  }
+  if (num_solutions <= 0) {
+    throw std::invalid_argument("num_solutions must be positive");
+  }
+
+  const int n = n_opt.has_value()
+                    ? n_opt.value()
+                    : static_cast<int>(basis.size() / 2);
+  if (n <= 0 || n > 128) {
+    throw std::invalid_argument("n must be in [1, 128]");
+  }
+  if (basis.size() != static_cast<std::size_t>(2 * n)) {
+    throw std::invalid_argument("basis must have length 2n");
+  }
+
+  std::mt19937_64 rng(seed.has_value() ? seed.value()
+                                       : std::random_device{}());
+
+  UpauliVector out;
+  const bool ok =
+      gen_ndd_slow(n, basis.data(), basis.data() + n, num_solutions, rng, out);
+  if (!ok) {
+    return std::nullopt;
+  }
+  return out;
+}
+
 PYBIND11_MODULE(nddgen_cpp, m) {
   m.doc() = R"doc(
 nddgen C++ bindings.
@@ -187,5 +221,31 @@ UpauliVector
     Vector of length 2n: first n are v_0..v_{n-1} (with the first k entries
     matching the input), next n are w_0..w_{n-1}, satisfying
     omega(v_i, w_j) = delta_ij and omega(v_i, v_j) = omega(w_i, w_j) = 0.
+)doc");
+
+  m.def("gen_ndd", &py_gen_ndd, py::arg("basis"),
+        py::arg("seed") = std::nullopt, py::arg("num_solutions") = 1,
+        py::arg("method") = "slow", py::arg("n") = std::nullopt,
+        R"doc(
+Generate Y-free pairs satisfying Conjecture 1 for a given symplectic basis.
+
+Parameters
+----------
+basis : UpauliVector
+    Symplectic basis of length 2n: first n entries are v_i, next n are w_i.
+seed : int | None
+    RNG seed; when omitted, a random seed is used.
+num_solutions : int
+    Desired number of solution pairs (each pair contributes two vectors).
+method : str
+    Currently only "slow" is supported.
+n : int | None
+    Number of qubits. If omitted, inferred as half the length of basis.
+
+Returns
+-------
+UpauliVector | None
+    Returns compact masks for the generated u vectors (pairs are consecutive)
+    or None if Conjecture 1 is violated for the provided basis.
 )doc");
 }
