@@ -70,6 +70,19 @@ py_complete_symplectic_basis(const std::vector<std::string> &partial,
   return upauli_to_pauli_strings(basis, deduced_n);
 }
 
+UpauliVector py_complete_symplectic_basis_upauli(UpauliVector partial, int n,
+                                                 bool check) {
+  if (n <= 0 || n > 128) {
+    throw std::invalid_argument("n must be in [1, 128]");
+  }
+  if (partial.size() > static_cast<std::size_t>(n)) {
+    throw std::invalid_argument("partial basis length cannot exceed n");
+  }
+
+  complete_symplectic_basis(n, partial, check);
+  return partial;
+}
+
 PYBIND11_MODULE(nddgen_cpp, m) {
   m.doc() = R"doc(
 nddgen C++ bindings.
@@ -150,6 +163,28 @@ Returns
 -------
 list[str]
     A list of length 2n: first n are v_0..v_{n-1} (with the first k entries
+    matching the input), next n are w_0..w_{n-1}, satisfying
+    omega(v_i, w_j) = delta_ij and omega(v_i, v_j) = omega(w_i, w_j) = 0.
+)doc");
+
+  m.def("complete_symplectic_basis", &py_complete_symplectic_basis_upauli,
+        py::arg("partial_basis"), py::arg("n"), py::arg("check") = true,
+        R"doc(
+Complete an isotropic partial basis to a full symplectic basis (compact form).
+
+Parameters
+----------
+partial_basis : UpauliVector
+    Pauli masks of length k <= n forming an isotropic set (over F2).
+n : int
+    Length of the strings (number of qubits), 1 <= n <= 128.
+check : bool
+    When True, validate that the input is isotropic before completing.
+
+Returns
+-------
+UpauliVector
+    Vector of length 2n: first n are v_0..v_{n-1} (with the first k entries
     matching the input), next n are w_0..w_{n-1}, satisfying
     omega(v_i, w_j) = delta_ij and omega(v_i, v_j) = omega(w_i, w_j) = 0.
 )doc");
