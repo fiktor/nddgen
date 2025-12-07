@@ -346,8 +346,9 @@ static bool generate_pair(int n, const Upauli128 *vs, const Upauli128 *ws,
 }
 } // namespace
 
-bool gen_ndd_slow(int n, const Upauli128 *vs, const Upauli128 *ws, int num_solutions,
-             std::mt19937_64 &rng, std::vector<Upauli128> &out) {
+bool gen_ndd_slow(int n, const Upauli128 *vs, const Upauli128 *ws,
+                  int num_solutions, std::mt19937_64 &rng,
+                  std::vector<Upauli128> &out) {
   out.clear();
   if (n <= 1 || num_solutions <= 0) {
     return false;
@@ -385,7 +386,7 @@ bool gen_ndd_slow(int n, const Upauli128 *vs, const Upauli128 *ws, int num_solut
   // If more solutions are requested, try to generate more non-overlapping
   // pairs.
   int target_pairs = std::max(num_solutions, 1);
-  const int EXTRA_PAIR_BUDGET = target_pairs * 4;
+  const int EXTRA_PAIR_BUDGET = 4 + target_pairs * 4;
 
   for (int attempts = 1;
        attempts < EXTRA_PAIR_BUDGET && (int(out.size()) / 2) < target_pairs;

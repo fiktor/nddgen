@@ -68,7 +68,7 @@ inline uint128_t uint128_mask(int n) {
   return (uint128_t{1} << n) - 1;
 }
 
-// Finds Y-free pairs $(u_1, u_2)$ in S⟂\S achieving full bit coverage.
+// Finds Y-free pairs $(u_1, u_2)$ in S⟂ achieving full bit coverage.
 //
 // Definitions:
 // * $V = \mathbb{F}_4^n$, $\mathbb{F}_4 = \{0, 1, a, 1+a\}$.
@@ -83,11 +83,12 @@ inline uint128_t uint128_mask(int n) {
 //
 // Args:
 //   n - dimension of $V = \mathbb{F}_4^n$.
-//   vs, ws - symplectic basis in $\mathbb{F}_4^n$ (each half contains $n$ elements)
-//   num_solutions - desired number of solutions
-//   rng - pseudo-random number generator
-//   out - resulting solutions are (out[0], out[1]), (out[2], out[3]), ...
+//   vs, ws - symplectic basis in $\mathbb{F}_4^n$ (each half contains $n$
+//   elements) num_solutions - desired number of solutions rng - pseudo-random
+//   number generator out - resulting solutions are
+//       (out[0], out[1]), (out[2], out[3]), ...
 //       The number of pairs is not guaranteed to be equal to num_solutions.
-bool gen_ndd_slow(int n, const Upauli128 *vs, const Upauli128 *ws, int num_solutions,
-                  std::mt19937_64 &rng, std::vector<Upauli128> &out);
+bool gen_ndd_slow(int n, const Upauli128 *vs, const Upauli128 *ws,
+                  int num_solutions, std::mt19937_64 &rng,
+                  std::vector<Upauli128> &out);
 } // namespace nddgen

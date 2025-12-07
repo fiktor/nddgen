@@ -51,15 +51,16 @@ py_complete_symplectic_basis(const std::vector<std::string> &partial,
   if (n.has_value() && (n.value() <= 0 || n.value() > 128)) {
     throw std::invalid_argument("n must be in [1, 128]");
   }
-  const std::size_t deduced_n =
-      n.has_value() ? static_cast<std::size_t>(n.value())
-                    : partial.front().size();
+  const std::size_t deduced_n = n.has_value()
+                                    ? static_cast<std::size_t>(n.value())
+                                    : partial.front().size();
   if (deduced_n == 0 || deduced_n > 128) {
     throw std::invalid_argument("n must be in [1, 128]");
   }
   for (const auto &s : partial) {
     if (s.size() != deduced_n) {
-      throw std::invalid_argument("All Pauli strings must have the same length");
+      throw std::invalid_argument(
+          "All Pauli strings must have the same length");
     }
   }
 
@@ -95,16 +96,18 @@ s[n - j - 1]. The mapping is I -> (0, 0), X -> (1, 0), Z -> (0, 1), Y -> (1, 1).
       .def(
           "__getitem__",
           [](const UpauliVector &v, std::size_t i) {
-            if (i >= v.size()) throw py::index_error();
+            if (i >= v.size())
+              throw py::index_error();
             return v[i];
           },
           py::return_value_policy::copy)
       .def_buffer([](UpauliVector &vec) { return make_vector_buffer(vec); })
-      .def("__iter__",
-           [](const UpauliVector &v) {
-             return py::make_iterator(v.begin(), v.end());
-           },
-           py::keep_alive<0, 1>())
+      .def(
+          "__iter__",
+          [](const UpauliVector &v) {
+            return py::make_iterator(v.begin(), v.end());
+          },
+          py::keep_alive<0, 1>())
       .def("__repr__", [](const UpauliVector &v) {
         return "<UpauliVector size=" + std::to_string(v.size()) + ">";
       });
