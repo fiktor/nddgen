@@ -116,4 +116,22 @@ upauli_to_pauli_strings(const std::vector<Upauli128> &p, std::size_t n) {
   return out;
 }
 
+std::tuple<uint128_t, uint128_t, uint128_t>
+find_w1_lops(int n, const std::vector<Upauli128> &stab_gens) {
+  validate_length(static_cast<std::size_t>(n));
+  const uint128_t mask = uint128_mask(n);
+  uint128_t acc_x = 0;
+  uint128_t acc_z = 0;
+  uint128_t acc_xor = 0;
+  for (const auto &g : stab_gens) {
+    acc_x |= (g.x & mask);
+    acc_z |= (g.z & mask);
+    acc_xor |= ((g.x ^ g.z) & mask);
+  }
+  const uint128_t rx = (~acc_z) & mask;
+  const uint128_t ry = (~acc_xor) & mask;
+  const uint128_t rz = (~acc_x) & mask;
+  return {rx, ry, rz};
+}
+
 } // namespace nddgen

@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <random>
 #include <string>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -143,4 +144,10 @@ std::vector<Upauli128> gen_symplectic_basis(int n, std::mt19937_64 &rng);
 bool gen_ndd_slow(int n, const Upauli128 *vs, const Upauli128 *ws,
                   int num_solutions, std::mt19937_64 &rng,
                   std::vector<Upauli128> &out);
+
+// Find weight-1 logical operators (commuting with given stabilizers).
+// Returns (rx, ry, rz) masks with bits set where X/Y/Z single-qubit operators
+// commute with all stabilizers. Bits outside n are zeroed.
+std::tuple<uint128_t, uint128_t, uint128_t>
+find_w1_lops(int n, const std::vector<Upauli128> &stab_gens);
 } // namespace nddgen

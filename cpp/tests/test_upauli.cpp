@@ -124,6 +124,23 @@ TEST_CASE("gen_ndd_slow fails when Conjecture 1 precondition is violated") {
   CHECK(out.empty());
 }
 
+TEST_CASE("find_w1_lops identifies commuting single-qubit operators") {
+  const int n = 4;
+  const std::vector<std::string> stabs = {"ZIII", "IYII", "IIXI"};
+  auto stab_up = nddgen::pauli_strings_to_upauli(stabs);
+
+  const auto [rx, ry, rz] = nddgen::find_w1_lops(n, stab_up);
+
+  const uint128_t mask = uint128_mask(n);
+  CHECK((rx & ~mask) == 0);
+  CHECK((ry & ~mask) == 0);
+  CHECK((rz & ~mask) == 0);
+
+  CHECK(rx == uint128_t{0b0011}); // bits 0,1
+  CHECK(ry == uint128_t{0b0101}); // bits 0,2
+  CHECK(rz == uint128_t{0b1001}); // bits 0,3
+}
+
 TEST_CASE("apply_ctoY_transform and inverse") {
   const std::string ops = "XYZxyz";
   Upauli128 original{};

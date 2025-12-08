@@ -87,8 +87,7 @@ std::optional<UpauliVector> py_gen_ndd(const UpauliVector &basis,
                                        std::optional<std::uint64_t> seed,
                                        int num_solutions,
                                        const std::string &method,
-                                       std::optional<int> n_opt,
-                                       char avoid) {
+                                       std::optional<int> n_opt, char avoid) {
   if (method != "slow") {
     throw std::invalid_argument("Only method='slow' is supported currently.");
   }
@@ -96,9 +95,8 @@ std::optional<UpauliVector> py_gen_ndd(const UpauliVector &basis,
     throw std::invalid_argument("num_solutions must be positive");
   }
 
-  const int n = n_opt.has_value()
-                    ? n_opt.value()
-                    : static_cast<int>(basis.size() / 2);
+  const int n =
+      n_opt.has_value() ? n_opt.value() : static_cast<int>(basis.size() / 2);
   if (n <= 0 || n > 128) {
     throw std::invalid_argument("n must be in [1, 128]");
   }
@@ -110,8 +108,7 @@ std::optional<UpauliVector> py_gen_ndd(const UpauliVector &basis,
     throw std::invalid_argument("avoid must be one of X, Y, Z, x, y, z");
   }
 
-  std::mt19937_64 rng(seed.has_value() ? seed.value()
-                                       : std::random_device{}());
+  std::mt19937_64 rng(seed.has_value() ? seed.value() : std::random_device{}());
 
   UpauliVector basis_work = basis;
   for (auto &p : basis_work) {
@@ -119,9 +116,8 @@ std::optional<UpauliVector> py_gen_ndd(const UpauliVector &basis,
   }
 
   UpauliVector out;
-  const bool ok =
-      gen_ndd_slow(n, basis_work.data(), basis_work.data() + n, num_solutions,
-                   rng, out);
+  const bool ok = gen_ndd_slow(n, basis_work.data(), basis_work.data() + n,
+                               num_solutions, rng, out);
   if (!ok) {
     return std::nullopt;
   }
@@ -129,6 +125,33 @@ std::optional<UpauliVector> py_gen_ndd(const UpauliVector &basis,
     p.apply_Ytoc_transform(avoid);
   }
   return out;
+}
+
+py::object py_find_w1_lops(int n, const UpauliVector &stab_gens,
+                           const std::string &out_format) {
+  if (out_format != "raw" && out_format != "tuples") {
+    throw std::invalid_argument("out_format must be 'raw' or 'tuples'");
+  }
+  auto [rx, ry, rz] = find_w1_lops(n, stab_gens);
+  if (out_format == "raw") {
+    return py::make_tuple(py::int_(rx), py::int_(ry), py::int_(rz));
+  }
+  py::list items;
+  if (rx || ry || rz) {
+    for (int j = 0; j < n; ++j) {
+      const uint128_t mask = uint128_t{1} << j;
+      if (rx & mask) {
+        items.append(py::make_tuple("X", j));
+      }
+      if (ry & mask) {
+        items.append(py::make_tuple("Y", j));
+      }
+      if (rz & mask) {
+        items.append(py::make_tuple("Z", j));
+      }
+    }
+  }
+  return items;
 }
 
 PYBIND11_MODULE(nddgen_cpp, m) {
@@ -265,5 +288,25 @@ Returns
 UpauliVector | None
     Returns compact masks for the generated u vectors (pairs are consecutive)
     or None if Conjecture 1 is violated for the provided basis.
+)doc");
+
+  m.def("find_w1_lops", &py_find_w1_lops, py::arg("n"), py::arg("stab_gens"),
+        py::arg("out_format") = "raw",
+        R"doc(
+Find weight-1 logical operators that commute with given stabilizers.
+
+Parameters
+----------
+n : int
+    Number of qubits, 1 <= n <= 128.
+stab_gens : UpauliVector
+    Stabilizer generators in compact (x,z) form.
+out_format : {'raw','tuples'}
+    'raw' returns a 3-tuple of integer masks (rx, ry, rz). 'tuples' returns
+    a list of ('X'/'Y'/'Z', index) pairs for each allowed single-qubit logical.
+
+Returns
+-------
+tuple[int, int, int] | list[tuple[str, int]]
 )doc");
 }

@@ -19,6 +19,7 @@ from .nddgen_cpp import (
     UpauliVector,
     complete_symplectic_basis,
     gen_ndd,
+    find_w1_lops,
     strings_to_upauli,
     upauli_to_strings,
 )
@@ -30,6 +31,7 @@ __all__ = [
     "UpauliVector",
     "complete_symplectic_basis",
     "gen_ndd",
+    "find_w1_lops",
     "strings_to_upauli",
     "upauli_to_strings",
     "parse_arian_ndd_task",
