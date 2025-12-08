@@ -88,7 +88,8 @@ void apply_random_permutations(std::vector<Upauli128> &basis,
   std::vector<Upauli128> permuted(256);
   for (int i = 0; i < 128; ++i) {
     const int dst = pair_perm[static_cast<std::size_t>(i)];
-    permuted[static_cast<std::size_t>(i)] = basis[static_cast<std::size_t>(dst)];
+    permuted[static_cast<std::size_t>(i)] =
+        basis[static_cast<std::size_t>(dst)];
     permuted[static_cast<std::size_t>(128 + i)] =
         basis[static_cast<std::size_t>(128 + dst)];
   }
@@ -135,8 +136,8 @@ BenchStats bench_random_inputs(int trials) {
     std::vector<Upauli128> out;
 
     const auto start = steady_clock::now();
-    const bool ok = nddgen::gen_ndd_slow(128, basis.data(),
-                                         basis.data() + 128, 1, rng_trial, out);
+    const bool ok = nddgen::gen_ndd_slow(128, basis.data(), basis.data() + 128,
+                                         1, rng_trial, out);
     const auto end = steady_clock::now();
     timings_us.push_back(duration<double, std::micro>(end - start).count());
 
@@ -164,8 +165,8 @@ BenchStats bench_structured_inputs(int trials) {
     std::vector<Upauli128> out;
 
     const auto start = steady_clock::now();
-    const bool ok = nddgen::gen_ndd_slow(128, basis.data(),
-                                         basis.data() + 128, 1, rng_trial, out);
+    const bool ok = nddgen::gen_ndd_slow(128, basis.data(), basis.data() + 128,
+                                         1, rng_trial, out);
     const auto end = steady_clock::now();
     timings_us.push_back(duration<double, std::micro>(end - start).count());
 

@@ -6,13 +6,13 @@
 #include <string>
 #include <vector>
 
-using nddgen::Upauli128;
 using nddgen::make_uint128;
 using nddgen::pauli_string_to_upauli;
 using nddgen::split_uint128;
-using nddgen::upauli_to_pauli_string;
-using nddgen::uint128_t;
 using nddgen::uint128_mask;
+using nddgen::uint128_t;
+using nddgen::Upauli128;
+using nddgen::upauli_to_pauli_string;
 
 TEST_CASE("Single pauli string round-trip") {
   const std::string s = "IXYZ";
@@ -60,8 +60,12 @@ TEST_CASE("Complete symplectic basis") {
   CHECK(upauli_to_pauli_string(upaulis[0], n) == partial[0]);
   CHECK(upauli_to_pauli_string(upaulis[1], n) == partial[1]);
 
-  auto v = [&](int i) -> const Upauli128 & { return upaulis[static_cast<std::size_t>(i)]; };
-  auto w = [&](int i) -> const Upauli128 & { return upaulis[static_cast<std::size_t>(n + i)]; };
+  auto v = [&](int i) -> const Upauli128 & {
+    return upaulis[static_cast<std::size_t>(i)];
+  };
+  auto w = [&](int i) -> const Upauli128 & {
+    return upaulis[static_cast<std::size_t>(n + i)];
+  };
 
   for (int i = 0; i < n; ++i) {
     for (int j = 0; j < n; ++j) {
@@ -141,8 +145,12 @@ TEST_CASE("Generate symplectic basis random") {
   const int n = 8;
   auto basis = nddgen::gen_symplectic_basis(n, rng);
   REQUIRE(basis.size() == static_cast<std::size_t>(2 * n));
-  auto v = [&](int i) -> const Upauli128 & { return basis[static_cast<std::size_t>(i)]; };
-  auto w = [&](int i) -> const Upauli128 & { return basis[static_cast<std::size_t>(n + i)]; };
+  auto v = [&](int i) -> const Upauli128 & {
+    return basis[static_cast<std::size_t>(i)];
+  };
+  auto w = [&](int i) -> const Upauli128 & {
+    return basis[static_cast<std::size_t>(n + i)];
+  };
   for (int i = 0; i < n; ++i) {
     for (int j = 0; j < n; ++j) {
       CAPTURE(i, j);

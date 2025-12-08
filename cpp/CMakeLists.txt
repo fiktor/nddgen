@@ -17,6 +17,11 @@ add_library(upauli STATIC
 )
 target_include_directories(upauli PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_compile_features(upauli PUBLIC cxx_std_23)
+add_library(gf2_system STATIC
+    src/gf2_system.cpp
+)
+target_include_directories(gf2_system PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_compile_features(gf2_system PUBLIC cxx_std_23)
 
 pybind11_add_module(nddgen_cpp
     src/bindings.cpp
@@ -28,12 +33,16 @@ install(TARGETS nddgen_cpp
 )
 
 enable_testing()
-add_executable(upauli_tests
+include(Catch)
+add_executable(test_upauli
     tests/test_upauli.cpp
 )
-target_link_libraries(upauli_tests PRIVATE upauli Catch2::Catch2WithMain)
-include(Catch)
-catch_discover_tests(upauli_tests)
+target_link_libraries(test_upauli PRIVATE upauli Catch2::Catch2WithMain)
+catch_discover_tests(test_upauli)
+add_executable(test_gf2_system
+  tests/test_gf2_system.cpp)
+target_link_libraries(test_gf2_system PRIVATE gf2_system Catch2::Catch2WithMain)
+catch_discover_tests(test_gf2_system)
 
 add_executable(bench_complete_basis
     benchmarks/bench_complete_basis.cpp

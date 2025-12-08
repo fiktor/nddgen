@@ -8,9 +8,9 @@
 #include <utility>
 #include <vector>
 
-namespace nddgen {
+#include "common.hpp"
 
-using uint128_t = unsigned __int128;
+namespace nddgen {
 
 struct Upauli128 {
   uint128_t x{}; // n-bit vector
@@ -119,12 +119,6 @@ void complete_symplectic_basis(int n, std::vector<Upauli128> &partial_basis,
 std::vector<Upauli128> gen_symplectic_basis(int n, std::mt19937_64 &rng);
 
 // Mask with lower $n$ bits set.
-inline uint128_t uint128_mask(int n) {
-  if (n == 128) {
-    return ~uint128_t{0};
-  }
-  return (uint128_t{1} << n) - 1;
-}
 
 // Finds Y-free pairs $(u_1, u_2)$ in S⟂ achieving full bit coverage.
 //
