@@ -1,5 +1,8 @@
+from __future__ import annotations
+
+from typing import Any, Dict, List, Tuple
+
 import re
-from typing import Any
 
 
 class ArianParseError(ValueError):
@@ -131,6 +134,217 @@ def parse_arian_ndd_task(text: str) -> dict[str, Any]:
         result["stab_gens"] = stab_gens
     return result
 
-def preprocess_arian_ndd_task(orig_task):
-    raise NotImplementedError()
 
+_PauliTerm = Tuple[str, int]          # e.g. ('X', 11)
+_Op = List[_PauliTerm]                # list of such terms
+
+
+
+def preprocess_arian_ndd_task(task: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    Convert an Arian NDD task in dict form into a compressed representation.
+
+    Input `task` is expected to have:
+      - 'logical_ops': List[List[('X'|'Y'|'Z', int)]]
+      - 'stab_gens':  List[List[('X'|'Y'|'Z', int)]]
+
+    Returns a dict with at least:
+      - 'name'             (copied from input if present, else None)
+      - 'num_orig_qubits'  (int)
+      - 'qubit_status'     (str of length num_orig_qubits, chars in 'IXYZ*')
+      - 'n'                (# of '*' qubits)
+      - 'k'                (n - m)
+      - 'logical_ops'      (list of strings of length n, chars in 'IXYZ')
+      - 'stab_gens'        (list of strings of length n, chars in 'IXYZ')
+    """
+
+    logical_ops_raw: List[_Op] = task.get("logical_ops") or []
+    stab_gens_raw: List[_Op] = task.get("stab_gens") or []
+
+    # -------------------------
+    # Pass 1: basic analysis:
+    #   * max qubit index
+    #   * which qubits are mentioned at all
+    #   * single-qubit stabilizers (weight-1)
+    # -------------------------
+    max_index = -1
+    # This will be sized after we know num_orig_qubits; collect indices first.
+    mentioned_indices = set()
+    weight1_stab: Dict[int, str] = {}   # qubit -> 'X'/'Y'/'Z'
+
+    def _validate_pauli(p: str) -> None:
+        if p not in ("X", "Y", "Z"):
+            raise ValueError(f"Invalid Pauli '{p}', expected one of 'X', 'Y', 'Z'.")
+
+    # Scan stabilizers for weight-1 ones and all ops for max index / mentions
+    for op in logical_ops_raw + stab_gens_raw:
+        for p, qidx in op:
+            _validate_pauli(p)
+            if qidx < 0:
+                raise ValueError(f"Negative qubit index {qidx} not allowed.")
+            max_index = max(max_index, qidx)
+            mentioned_indices.add(qidx)
+
+    # If nothing was mentioned at all, return a trivial result.
+    if max_index < 0:
+        return {
+            "name": task.get("name"),
+            "num_orig_qubits": 0,
+            "qubit_status": "",
+            "n": 0,
+            "m": 0,
+            "k": 0,
+            "logical_ops": [],
+            "stab_gens": [],
+        }
+
+    num_orig_qubits = max_index + 1
+
+    # Collect weight-1 stabilizers
+    for op in stab_gens_raw:
+        if len(op) == 1:
+            p, qidx = op[0]
+            _validate_pauli(p)
+            existing = weight1_stab.get(qidx)
+            if existing is None:
+                weight1_stab[qidx] = p
+            elif existing != p:
+                # Two different single-qubit stabilizers on the same qubit
+                # would anticommute; treat as inconsistent input.
+                raise ValueError(
+                    f"Inconsistent single-qubit stabilizers on qubit {qidx}: "
+                    f"{existing} vs {p}"
+                )
+
+    # -------------------------
+    # Build qubit_status string
+    # -------------------------
+    # 'I' : qubit never mentioned in any op
+    # 'X','Y','Z' : there is a weight-1 stabilizer with that Pauli
+    # '*' : mentioned, but no weight-1 stabilizer
+    status_chars: List[str] = []
+    for qidx in range(num_orig_qubits):
+        if qidx not in mentioned_indices:
+            status_chars.append("I")
+        elif qidx in weight1_stab:
+            status_chars.append(weight1_stab[qidx])
+        else:
+            status_chars.append("*")
+
+    qubit_status = "".join(status_chars)
+
+    # -------------------------
+    # Active qubits are those marked '*'
+    # -------------------------
+    active_qubits: List[int] = [q for q, c in enumerate(qubit_status) if c == "*"]
+    n = len(active_qubits)
+
+    # Map original -> compressed index
+    orig_to_active: Dict[int, int] = {q: i for i, q in enumerate(active_qubits)}
+
+    # -------------------------
+    # Helper to project an operator to active qubits and enforce compatibility.
+    # -------------------------
+    def project_operator(op: _Op, *, is_stabilizer: bool) -> str:
+        """
+        Project an operator (logical or stabilizer) onto the active qubits.
+
+        - Skips qubits whose status is 'I', 'X', 'Y', or 'Z'.
+        - On qubits with status in 'XYZ', checks for (anti)commutation and
+          raises ValueError if the operator anticommutes with a single-qubit
+          stabilizer there.
+        - Returns a Pauli string on the compressed space (length n, chars in 'IXYZ').
+        """
+        chars = ["I"] * n
+
+        for p, qidx in op:
+            _validate_pauli(p)
+            st = qubit_status[qidx]
+
+            if st in ("X", "Y", "Z"):
+                # Qubit is fixed by a single-qubit stabilizer.
+                # Check compatibility: the operator must commute with it.
+                if p != st:
+                    raise ValueError(
+                        "Operator is incompatible with single-qubit stabilizer: "
+                        f"at qubit {qidx}, operator has '{p}' which anticommutes "
+                        f"with stabilizer '{st}'."
+                    )
+                # If they commute (p == st), we simply drop this factor when
+                # projecting to the reduced system.
+                continue
+            elif st == "I":
+                # By construction this should never happen, because 'I' means
+                # “never mentioned in any operator”, so no op should touch it.
+                # But if it does, treat it as a consistency error.
+                raise ValueError(
+                    f"Internal inconsistency: qubit {qidx} has status 'I' but "
+                    "appears in an operator."
+                )
+            elif st == "*":
+                # Active qubit: keep this Pauli.
+                aidx = orig_to_active[qidx]
+                if chars[aidx] == "I":
+                    chars[aidx] = p
+                elif chars[aidx] == p:
+                    # Same Pauli twice → effectively identity on that qubit.
+                    # (But we normally don't expect duplicates in a valid input.)
+                    chars[aidx] = "I"
+                else:
+                    # E.g. X then Z on same qubit in the same operator.
+                    # That would be ±Y up to phase; this should not happen
+                    # in well-formed input, but we can reduce it anyway.
+                    #
+                    # You can uncomment this block to do full Pauli
+                    # multiplication if you like; for now we treat it as an error.
+                    raise ValueError(
+                        f"Multiple different Paulis on same qubit {qidx} in one "
+                        f"operator: existing '{chars[aidx]}', new '{p}'."
+                    )
+            else:
+                raise ValueError(f"Unexpected qubit status '{st}' for qubit {qidx}.")
+
+        return "".join(chars)
+
+    # -------------------------
+    # Project stabilizers; drop those that become identity on all active qubits.
+    # -------------------------
+    stab_gens_proj: List[str] = []
+    for op in stab_gens_raw:
+        # Skip pure single-qubit stabilizers outright; their effect is already
+        # encoded in qubit_status / active_qubits.
+        if len(op) == 1:
+            p, qidx = op[0]
+            if qubit_status[qidx] in ("X", "Y", "Z"):
+                # It's exactly the kind of weight-1 stabilizer we used to
+                # “freeze” that qubit; don't include it in the reduced list.
+                continue
+
+        s = project_operator(op, is_stabilizer=True)
+        if any(c != "I" for c in s):
+            stab_gens_proj.append(s)
+        # else: acts only on frozen qubits, becomes identity on active ones ⇒ drop
+
+    m = len(stab_gens_proj)
+
+    # -------------------------
+    # Project logical operators.
+    # -------------------------
+    logical_ops_proj: List[str] = [
+        project_operator(op, is_stabilizer=False) for op in logical_ops_raw
+    ]
+
+    # -------------------------
+    # Assemble result
+    # -------------------------
+    k = n - m
+
+    return {
+        "name": task.get("name"),
+        "num_orig_qubits": num_orig_qubits,
+        "qubit_status": qubit_status,  # len = num_orig_qubits, chars in 'IXYZ*'
+        "n": n,                        # # of '*' qubits
+        "k": k,                        # n - m, where m is # of remaining stabs
+        "logical_ops": logical_ops_proj,  # list[str], each of length n
+        "stab_gens": stab_gens_proj,      # list[str], each of length n
+    }
