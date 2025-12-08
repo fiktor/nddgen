@@ -139,7 +139,7 @@ py::object py_find_w1_lops(int n, const UpauliVector &stab_gens,
   py::list items;
   if (rx || ry || rz) {
     for (int j = 0; j < n; ++j) {
-      const uint128_t mask = uint128_t{1} << j;
+      const uint128_t mask = uint128_t{1} << n - 1 - j;
       if (rx & mask) {
         items.append(py::make_tuple("X", j));
       }
