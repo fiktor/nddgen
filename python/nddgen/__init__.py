@@ -24,7 +24,10 @@ from .nddgen_cpp import (
     upauli_to_strings,
 )
 
-from .arian_ndd_task import parse_arian_ndd_task, preprocess_arian_ndd_task
+from .arian_ndd_task import (
+    parse_arian_ndd_task,
+    preprocess_arian_ndd_task,
+    postprocess_arian_ndd)
 
 __all__ = [
     "Upauli128",
@@ -35,5 +38,6 @@ __all__ = [
     "strings_to_upauli",
     "upauli_to_strings",
     "parse_arian_ndd_task",
-    "preprocess_arian_ndd_task"
+    "preprocess_arian_ndd_task",
+    "postprocess_arian_ndd"
 ]

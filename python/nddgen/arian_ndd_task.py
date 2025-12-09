@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Tuple, Union
 
 import re
 
@@ -137,7 +137,7 @@ def parse_arian_ndd_task(text: str) -> dict[str, Any]:
 
 _PauliTerm = Tuple[str, int]          # e.g. ('X', 11)
 _Op = List[_PauliTerm]                # list of such terms
-
+_PauliString = str
 
 
 def preprocess_arian_ndd_task(task: Dict[str, Any]) -> Dict[str, Any]:
@@ -348,3 +348,58 @@ def preprocess_arian_ndd_task(task: Dict[str, Any]) -> Dict[str, Any]:
         "logical_ops": logical_ops_proj,  # list[str], each of length n
         "stab_gens": stab_gens_proj,      # list[str], each of length n
     }
+
+
+def postprocess_arian_ndd(
+    v: Union[_PauliString, List[_PauliString]],
+    qubit_status: str,
+    restore: str | None = "",
+) -> Union[List[_PauliTerm], List[List[_PauliTerm]]]:
+    """
+    Inverse of the projection done by `preprocess_arian_ndd_task`:
+
+    Args:
+        v:
+            Either a single Pauli string (e.g. "IXZ...") of length n, or a list
+            of such strings. Here n is the number of '*' entries in qubit_status.
+        qubit_status:
+            The string returned as res["qubit_status"] from preprocess
+            (length = num_orig_qubits, chars in 'IXYZ*').
+        restore:
+            Which of "XYZ" from `qubit_status` to restore in the returned value
+
+    Returns:
+        If v is a single string:
+            A list of (pauli, qubit_index) pairs, e.g. [('X', 3), ('Z', 7)].
+        If v is a list of strings:
+            A list of such lists, one per input string.
+
+    The mapping uses the same convention as preprocess:
+        active_qubits = [i for i, c in enumerate(qubit_status) if c == '*']
+        v[j] acts on original qubit active_qubits[j].
+        Non-'*' qubits are treated as identity in the reconstructed operator
+        unless corresponding char is set in `restore` arg.
+    """
+    unpack = isinstance(v, str)
+    if unpack:
+        v = [v]
+    res = [[] for _ in range(len(v))]
+    j = -1
+    restore = set(restore or "")
+    for i, c in enumerate(qubit_status):
+        if c == "*":
+            j += 1
+            for k, vk in enumerate(v):
+                p = vk[j]
+                if p == "I":
+                    continue
+                if p not in ("X", "Y", "Z"):
+                    raise ValueError(
+                        f"Invalid Pauli '{p}' in compressed string; expected one of "
+                        "'I', 'X', 'Y', 'Z'."
+                    )
+                res[k].append((p, i))
+        elif c in restore:
+            for r in res:
+                r.append((c, i))
+    return res[0] if unpack else res
