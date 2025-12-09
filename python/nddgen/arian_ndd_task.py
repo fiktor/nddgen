@@ -48,6 +48,20 @@ def _parse_generator(expr: str, line_no: int) -> list[tuple[str, int]]:
     return out
 
 
+def _parse_generators(expr_list: str, line_no: int) -> list[list[tuple[str, int]]]:
+    """
+    Parse one or more generators provided on a single line.
+
+    Generators may be separated by commas, e.g. "X0*X1, Z2".
+    """
+    parts = [p.strip() for p in expr_list.split(",")]
+    if any(not p for p in parts):
+        raise ArianParseError(
+            f"Empty generator in comma-separated list on line {line_no}"
+        )
+    return [_parse_generator(p, line_no) for p in parts]
+
+
 def parse_arian_ndd_task(text: str) -> dict[str, Any]:
     """
     Parse an "Arian NDD task" description.
@@ -91,7 +105,7 @@ def parse_arian_ndd_task(text: str) -> dict[str, Any]:
             current_mode = "logical"
             rest = m.group(2).strip()
             if rest:
-                logical_ops.append(_parse_generator(rest, line_no))
+                logical_ops.extend(_parse_generators(rest, line_no))
             continue
 
         # --- stabilizer inline header: "Stabilizers: X0*X1*X2"
@@ -100,7 +114,7 @@ def parse_arian_ndd_task(text: str) -> dict[str, Any]:
             current_mode = "stab"
             rest = m.group(1).strip()
             if rest:
-                stab_gens.append(_parse_generator(rest, line_no))
+                stab_gens.extend(_parse_generators(rest, line_no))
             continue
 
         # --- stabilizer header only: "X stab", "Z stabs:", "Stabilizers", etc.
@@ -139,6 +153,8 @@ _PauliTerm = Tuple[str, int]          # e.g. ('X', 11)
 _Op = List[_PauliTerm]                # list of such terms
 _PauliString = str
 
+def op_to_str(op: _Op):
+    return "*".join(f"{p}{q}" for p, q in op)
 
 def preprocess_arian_ndd_task(task: Dict[str, Any]) -> Dict[str, Any]:
     """
@@ -266,7 +282,7 @@ def preprocess_arian_ndd_task(task: Dict[str, Any]) -> Dict[str, Any]:
                 # Check compatibility: the operator must commute with it.
                 if p != st:
                     raise ValueError(
-                        "Operator is incompatible with single-qubit stabilizer: "
+                        f"op={op_to_str(op)} is incompatible with w1 stab: "
                         f"at qubit {qidx}, operator has '{p}' which anticommutes "
                         f"with stabilizer '{st}'."
                     )
