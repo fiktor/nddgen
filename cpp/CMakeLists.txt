@@ -23,6 +23,12 @@ add_library(gf2_system STATIC
 target_include_directories(gf2_system PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_compile_features(gf2_system PUBLIC cxx_std_23)
 
+add_library(gen_ndd_v2 STATIC
+    src/gen_ndd_v2.cpp
+)
+target_include_directories(gen_ndd_v2 PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_compile_features(gen_ndd_v2 PUBLIC cxx_std_23)
+
 pybind11_add_module(nddgen_cpp
     src/bindings.cpp
 )
