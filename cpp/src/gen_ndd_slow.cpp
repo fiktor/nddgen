@@ -222,6 +222,7 @@ static bool find_u_random(int n, const Upauli128 *vs, const Upauli128 *ws,
       if (!guided_by_u1) {
         // u1 generation: bias towards Y (1+a) to get high weight
         // say, P(Y)=0.7, P(X)=0.15, P(Z)=0.15
+        // TODO:bug probabilites below are not as stated above.
         uint64_t r = rng() % 10;
         if (r < 7) { // Y
           xbit = 1;
