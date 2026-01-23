@@ -1,13 +1,16 @@
 #include "gen_ndd_v2.hpp"
 
 #include <algorithm>
+#include <array>
 #include <bit>
 #include <cassert>
+#include <chrono>
 #include <cstdint>
 #include <limits>
 #include <random>
 #include <unordered_set>
 #include <utility>
+#include <vector>
 
 // gen_ndd_v2 next steps:
 // 1. **Incremental / backtrackable linear system**: maintain the GF(2) system
