@@ -5,8 +5,11 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <iomanip>
 #include <iostream>
+#include <limits>
+#include <unordered_set>
 #include <vector>
 
 using nddgen::BenchInstance;
@@ -17,6 +20,118 @@ using std::chrono::duration;
 using std::chrono::steady_clock;
 
 namespace {
+
+// Check Y-free: no coordinate with (x,z)=(1,1)
+bool is_y_free(const Upauli128 &u) { return (u.x & u.z) == 0; }
+
+// Pauli letter at position j: I=0, X=1, Z=2.
+// Precondition: u must be Y-free at position j.
+int pauli_letter_at(const Upauli128 &u, int j) {
+  bool xb = (bool)((u.x >> j) & 1);
+  bool zb = (bool)((u.z >> j) & 1);
+  if (xb) return 1; // X
+  if (zb) return 2; // Z
+  return 0;         // I
+}
+
+// Evaluate cost of a single (u1, u2) pair.
+// Returns +inf if any per-qubit cost is infinite.
+// Precondition: both u1, u2 must be Y-free.
+double eval_pair_cost(const Upauli128 &u1, const Upauli128 &u2,
+                      const std::array<double, 9> &c, int n) {
+  double sum = 0.0;
+  for (int j = 0; j < n; ++j) {
+    int a = pauli_letter_at(u1, j);
+    int b = pauli_letter_at(u2, j);
+    double w = c[a * 3 + b];
+    if (!std::isfinite(w))
+      return std::numeric_limits<double>::infinity();
+    sum += w;
+  }
+  return sum;
+}
+
+// Hash for (u1, u2) pairs used for deduplication.
+struct PairHash {
+  size_t operator()(const std::pair<int, int> &) const = delete;
+  size_t operator()(const std::pair<Upauli128, Upauli128> &p) const {
+    auto h64 = [](uint128_t v) -> size_t {
+      uint64_t lo = static_cast<uint64_t>(v);
+      uint64_t hi = static_cast<uint64_t>(v >> 64);
+      return lo * 0x9E3779B97F4A7C15ULL ^ hi * 0x517CC1B727220A95ULL;
+    };
+    size_t h = h64(p.first.x);
+    h ^= h64(p.first.z) + 0x9E3779B9 + (h << 6) + (h >> 2);
+    h ^= h64(p.second.x) + 0x9E3779B9 + (h << 6) + (h >> 2);
+    h ^= h64(p.second.z) + 0x9E3779B9 + (h << 6) + (h >> 2);
+    return h;
+  }
+};
+struct PairEqual {
+  bool operator()(const std::pair<Upauli128, Upauli128> &a,
+                  const std::pair<Upauli128, Upauli128> &b) const {
+    return a.first == b.first && a.second == b.second;
+  }
+};
+
+// Compute costs for all pairs in res, validating and deduplicating.
+// Returns one cost per pair (aligned with res.pairs/2).
+// Invalid or duplicate pairs get +infinity.
+//
+// A pair (u1, u2) is invalid if:
+//   - u1 or u2 is not Y-free,
+//   - u1 == u2,
+//   - u1 or u2 does not commute with stabilizers vs[0..n-k-1], or
+//   - the cost is +infinity (a forbidden label pattern occurs).
+// A pair is a duplicate if the same (u1, u2) appeared earlier in the list.
+std::vector<double> compute_costs(const BenchInstance &inst,
+                                  const GenNddResult &res) {
+  const int n = inst.n;
+  const int k = inst.k;
+  const int num_pairs = static_cast<int>(res.pairs.size()) / 2;
+  const auto &costs = inst.costs;
+  const Upauli128 *vs = inst.symp_basis.data(); // vs[0..n-1]
+
+  constexpr double INF = std::numeric_limits<double>::infinity();
+  std::vector<double> result(num_pairs, INF);
+
+  std::unordered_set<std::pair<Upauli128, Upauli128>, PairHash, PairEqual>
+      seen;
+  seen.reserve(num_pairs);
+
+  for (int i = 0; i < num_pairs; ++i) {
+    const Upauli128 &u1 = res.pairs[2 * i];
+    const Upauli128 &u2 = res.pairs[2 * i + 1];
+
+    // Check Y-free
+    if (!is_y_free(u1) || !is_y_free(u2)) continue;
+
+    // Check u1 != u2
+    if (u1 == u2) continue;
+
+    // Check commutation with stabilizers vs[0..n-k-1]
+    bool commutes = true;
+    for (int j = 0; j < n - k; ++j) {
+      if (nddgen::omega(u1, vs[j]) != 0 || nddgen::omega(u2, vs[j]) != 0) {
+        commutes = false;
+        break;
+      }
+    }
+    if (!commutes) continue;
+
+    // Compute cost
+    double c = eval_pair_cost(u1, u2, costs, n);
+    if (!std::isfinite(c)) continue;
+
+    // Check for duplicate
+    auto key = std::make_pair(u1, u2);
+    if (!seen.insert(key).second) continue;
+
+    result[i] = c;
+  }
+  return result;
+}
+
 // Computes cost part of the loss
 double compute_costs_loss(const BenchInstance &inst, const GenNddResult &res) {
   const int num_sols_requested = inst.num_solutions;
@@ -38,9 +153,8 @@ GenNddResult run_gen_ndd_slow(const BenchInstance &inst) {
   std::mt19937_64 rng(inst.seed);
   gen_ndd_slow(inst.n, inst.symp_basis.data(), inst.symp_basis.data() + inst.n,
                inst.num_solutions, rng, out.pairs);
-  // TODO: compute costs for the pairs and fill out.costs. For now we just
-  // return
-  return GenNddResult{};
+  out.costs = compute_costs(inst, out);
+  return out;
 }
 GenNddResult run_gen_ndd_v2(const BenchInstance &inst) {
   nddgen::GenNddOptions options;
@@ -76,6 +190,7 @@ int main() {
             << duration<double, std::micro>(t1 - t0).count() << "us\n";
   for (int algo_idx = 0; algo_idx < static_cast<int>(algo_names.size());
        ++algo_idx) {
+    const auto t1 = steady_clock::now();
     const std::string_view algo_name = algo_names[algo_idx];
     duration<double> total_time = duration<double>::zero();
     double total_costs_loss = 0.0;
@@ -104,8 +219,11 @@ int main() {
               << " total_time=" << std::fixed << std::setprecision(5)
               << total_time.count() << "s"
               << " time_overhead=" << time_overhead.count() * 1e6 << "us"
-              << " total_costs_loss=" << total_costs_loss
-              << " cap=" << total_costs_loss_cap << " profit="
+              << " total_costs_loss=" << total_costs_loss << " cap="
+              << total_costs_loss_cap
+              // Profit is how much lower our loss is compared to doing nothing
+              // instantly.
+              << " profit="
               << total_costs_loss_cap - total_costs_loss - total_time_loss
               << "\n";
   }
