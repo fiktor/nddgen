@@ -10,31 +10,42 @@ find_package(Python3 COMPONENTS Interpreter Development NumPy REQUIRED)
 find_package(pybind11 CONFIG REQUIRED)
 find_package(Catch2 3 CONFIG REQUIRED)
 
-add_library(upauli STATIC
+add_library(lib_upauli STATIC
     src/upauli.cpp
     src/basis_completion.cpp
     src/gen_ndd_slow.cpp
 )
-target_include_directories(upauli PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
-target_compile_features(upauli PUBLIC cxx_std_23)
-add_library(gf2_system STATIC
+set_target_properties(lib_upauli PROPERTIES OUTPUT_NAME "upauli")
+target_include_directories(lib_upauli PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_compile_features(lib_upauli PUBLIC cxx_std_23)
+add_library(lib_gf2_system STATIC
     src/gf2_system.cpp
 )
-target_include_directories(gf2_system PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
-target_compile_features(gf2_system PUBLIC cxx_std_23)
+set_target_properties(lib_gf2_system PROPERTIES OUTPUT_NAME "gf2_system")
+target_include_directories(lib_gf2_system PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_compile_features(lib_gf2_system PUBLIC cxx_std_23)
 
-add_library(gen_ndd_v2 STATIC
+add_library(lib_gen_ndd_v2 STATIC
     src/gen_ndd_v2.cpp
 )
-target_include_directories(gen_ndd_v2 PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
-target_compile_features(gen_ndd_v2 PUBLIC cxx_std_23)
+set_target_properties(lib_gen_ndd_v2 PROPERTIES OUTPUT_NAME "gen_ndd_v2")
+target_include_directories(lib_gen_ndd_v2 PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_compile_features(lib_gen_ndd_v2 PUBLIC cxx_std_23)
 
-pybind11_add_module(nddgen_cpp
+add_library(lib_costs3x3 STATIC
+    src/costs3x3.cpp
+)
+set_target_properties(lib_costs3x3 PROPERTIES OUTPUT_NAME "costs3x3")
+target_include_directories(lib_costs3x3 PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_compile_features(lib_costs3x3 PUBLIC cxx_std_23)
+
+pybind11_add_module(p11_nddgen_cpp
     src/bindings.cpp
 )
-target_link_libraries(nddgen_cpp PRIVATE upauli)
+set_target_properties(p11_nddgen_cpp PROPERTIES OUTPUT_NAME "nddgen_cpp")
+target_link_libraries(p11_nddgen_cpp PRIVATE lib_upauli)
 
-install(TARGETS nddgen_cpp
+install(TARGETS p11_nddgen_cpp
     LIBRARY DESTINATION ${CMAKE_SOURCE_DIR}/python/nddgen
 )
 
@@ -43,20 +54,25 @@ include(Catch)
 add_executable(test_upauli
     tests/test_upauli.cpp
 )
-target_link_libraries(test_upauli PRIVATE upauli Catch2::Catch2WithMain)
+target_link_libraries(test_upauli PRIVATE lib_upauli Catch2::Catch2WithMain)
 catch_discover_tests(test_upauli)
 add_executable(test_gf2_system
   tests/test_gf2_system.cpp)
-target_link_libraries(test_gf2_system PRIVATE gf2_system Catch2::Catch2WithMain)
+target_link_libraries(test_gf2_system PRIVATE lib_gf2_system Catch2::Catch2WithMain)
 catch_discover_tests(test_gf2_system)
+add_executable(test_costs3x3
+    tests/test_costs3x3.cpp
+)
+target_link_libraries(test_costs3x3 PRIVATE lib_costs3x3 Catch2::Catch2WithMain)
+catch_discover_tests(test_costs3x3)
 
 add_executable(bench_complete_basis
     benchmarks/bench_complete_basis.cpp
 )
-target_link_libraries(bench_complete_basis PRIVATE upauli)
+target_link_libraries(bench_complete_basis PRIVATE lib_upauli)
 
 add_executable(bench_gen_ndd
     benchmarks/bench_gen_ndd.cpp
     src/utils_bench.cpp
 )
-target_link_libraries(bench_gen_ndd PRIVATE upauli)
+target_link_libraries(bench_gen_ndd PRIVATE lib_upauli)
