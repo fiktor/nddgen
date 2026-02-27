@@ -413,7 +413,6 @@ bool gen_ndd_slow(int n, const Upauli128 *vs, const Upauli128 *ws,
     out.push_back(u2p);
   }
 
-  // If we found at least one pair, say Conjecture 1 holds (for this S).
   return !out.empty();
 }
 } // namespace nddgen

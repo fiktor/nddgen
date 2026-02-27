@@ -89,3 +89,9 @@ add_executable(bench_gen_ndd
     src/utils_bench.cpp
 )
 target_link_libraries(bench_gen_ndd PRIVATE lib_upauli)
+
+add_executable(bench_gen_ndd_v2
+    benchmarks/bench_gen_ndd_v2.cpp
+    src/utils_bench.cpp
+)
+target_link_libraries(bench_gen_ndd_v2 PRIVATE lib_gen_ndd_v2 lib_ndd_bench_instances)

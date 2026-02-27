@@ -12,10 +12,11 @@
 #include <random>
 #include <vector>
 
-using namespace std::chrono;
 using nddgen::BenchStats;
 using nddgen::uint128_t;
 using nddgen::Upauli128;
+using std::chrono::duration;
+using std::chrono::steady_clock;
 
 namespace {
 Upauli128 permute_bits(const Upauli128 &p, const std::array<int, 128> &perm) {
