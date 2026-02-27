@@ -39,6 +39,14 @@ set_target_properties(lib_costs3x3 PROPERTIES OUTPUT_NAME "costs3x3")
 target_include_directories(lib_costs3x3 PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_compile_features(lib_costs3x3 PUBLIC cxx_std_23)
 
+add_library(lib_ndd_bench_instances STATIC
+    src/ndd_bench_instances.cpp
+)
+set_target_properties(lib_ndd_bench_instances PROPERTIES OUTPUT_NAME "ndd_bench_instances")
+target_include_directories(lib_ndd_bench_instances PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_compile_features(lib_ndd_bench_instances PUBLIC cxx_std_23)
+target_link_libraries(lib_ndd_bench_instances PUBLIC lib_upauli lib_costs3x3)
+
 pybind11_add_module(p11_nddgen_cpp
     src/bindings.cpp
 )
@@ -65,6 +73,11 @@ add_executable(test_costs3x3
 )
 target_link_libraries(test_costs3x3 PRIVATE lib_costs3x3 Catch2::Catch2WithMain)
 catch_discover_tests(test_costs3x3)
+add_executable(test_ndd_bench_instances
+    tests/test_ndd_bench_instances.cpp
+)
+target_link_libraries(test_ndd_bench_instances PRIVATE lib_ndd_bench_instances Catch2::Catch2WithMain)
+catch_discover_tests(test_ndd_bench_instances)
 
 add_executable(bench_complete_basis
     benchmarks/bench_complete_basis.cpp
