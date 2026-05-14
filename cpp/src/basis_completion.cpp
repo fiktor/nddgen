@@ -59,7 +59,7 @@ public:
       for (int i = 0; i < n_handled; ++i) {
         int ii = order[i];
         if (omega(ws[ii], v)) {
-          ws[ii].add(w);
+          ws[ii] ^= w;
         }
       }
       n_handled++;
@@ -117,10 +117,10 @@ private:
       Upauli128 &vo = vs[idx];
       Upauli128 &wo = ws[idx];
       if (omega(w, wo)) {
-        w.add(vo);
+        w ^= vo;
       }
       if (omega(w, vo)) {
-        w.add(wo);
+        w ^= wo;
       }
     }
   }
@@ -149,10 +149,10 @@ void orthogonalize(Upauli128 &w, const std::vector<Upauli128> &v,
     const auto &vi = v[static_cast<std::size_t>(i)];
     const auto &wi = wvec[static_cast<std::size_t>(i)];
     if (omega(w, wi)) {
-      w.add(vi);
+      w ^= vi;
     }
     if (omega(w, vi)) {
-      w.add(wi);
+      w ^= wi;
     }
   }
 }

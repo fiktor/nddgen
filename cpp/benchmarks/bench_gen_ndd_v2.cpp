@@ -29,9 +29,11 @@ bool is_y_free(const Upauli128 &u) { return (u.x & u.z) == 0; }
 int pauli_letter_at(const Upauli128 &u, int j) {
   bool xb = (bool)((u.x >> j) & 1);
   bool zb = (bool)((u.z >> j) & 1);
-  if (xb) return 1; // X
-  if (zb) return 2; // Z
-  return 0;         // I
+  if (xb)
+    return 1; // X
+  if (zb)
+    return 2; // Z
+  return 0;   // I
 }
 
 // Evaluate cost of a single (u1, u2) pair.
@@ -95,8 +97,7 @@ std::vector<double> compute_costs(const BenchInstance &inst,
   constexpr double INF = std::numeric_limits<double>::infinity();
   std::vector<double> result(num_pairs, INF);
 
-  std::unordered_set<std::pair<Upauli128, Upauli128>, PairHash, PairEqual>
-      seen;
+  std::unordered_set<std::pair<Upauli128, Upauli128>, PairHash, PairEqual> seen;
   seen.reserve(num_pairs);
 
   for (int i = 0; i < num_pairs; ++i) {
@@ -104,10 +105,12 @@ std::vector<double> compute_costs(const BenchInstance &inst,
     const Upauli128 &u2 = res.pairs[2 * i + 1];
 
     // Check Y-free
-    if (!is_y_free(u1) || !is_y_free(u2)) continue;
+    if (!is_y_free(u1) || !is_y_free(u2))
+      continue;
 
     // Check u1 != u2
-    if (u1 == u2) continue;
+    if (u1 == u2)
+      continue;
 
     // Check commutation with stabilizers vs[0..n-k-1]
     bool commutes = true;
@@ -117,15 +120,18 @@ std::vector<double> compute_costs(const BenchInstance &inst,
         break;
       }
     }
-    if (!commutes) continue;
+    if (!commutes)
+      continue;
 
     // Compute cost
     double c = eval_pair_cost(u1, u2, costs, n);
-    if (!std::isfinite(c)) continue;
+    if (!std::isfinite(c))
+      continue;
 
     // Check for duplicate
     auto key = std::make_pair(u1, u2);
-    if (!seen.insert(key).second) continue;
+    if (!seen.insert(key).second)
+      continue;
 
     result[i] = c;
   }
@@ -157,9 +163,9 @@ GenNddResult run_gen_ndd_slow(const BenchInstance &inst) {
   return out;
 }
 GenNddResult run_gen_ndd_v2(const BenchInstance &inst) {
-  nddgen::GenNddOptions options;
+  nddgen::GenNddV2Options options;
   options.time_budget = std::chrono::nanoseconds(static_cast<int64_t>(
-      0.13e9 * inst.num_solutions * inst.n * 1.0 / (128 * 6)));
+      0.120e9 * inst.num_solutions * inst.n * 1.0 / (128 * 6)));
   return nddgen::gen_ndd_v2(inst.n, inst.k, /*vs=*/inst.symp_basis.data(),
                             /*ws=*/inst.symp_basis.data() + inst.n,
                             /*u12_consts=*/inst.costs,
@@ -215,11 +221,13 @@ int main() {
     std::cout << std::setw(12) << algo_name
               << ": #instances=" << instances.size()
               << " #sols_requested=" << total_sols_requested
-              << " #sols_found=" << total_sols_found
-              << " total_time=" << std::fixed << std::setprecision(5)
-              << total_time.count() << "s"
-              << " time_overhead=" << time_overhead.count() * 1e6 << "us"
-              << " total_costs_loss=" << total_costs_loss << " cap="
+              << " #sols_found=" << std::setw(3) << total_sols_found
+              << " total_time=" << std::fixed << std::setprecision(3)
+              << std::setw(6) << total_time.count() << "s"
+              << " time_overhead=" << std::fixed << std::setprecision(0)
+              << std::setw(3) << time_overhead.count() * 1e6 << "us"
+              << " total_costs_loss=" << std::fixed << std::setprecision(3)
+              << total_costs_loss << " cap="
               << total_costs_loss_cap
               // Profit is how much lower our loss is compared to doing nothing
               // instantly.

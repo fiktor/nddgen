@@ -13,14 +13,19 @@
 
 namespace nddgen {
 
-struct Upauli128 {
+struct alignas(32) Upauli128 {
   uint128_t x{}; // n-bit vector
   uint128_t z{}; // n-bit vector
 
-  void add(const Upauli128 &o) {
+  Upauli128 &operator^=(const Upauli128 &o) {
     x ^= o.x;
     z ^= o.z;
+    return *this;
   }
+  Upauli128 operator^(const Upauli128 &o) const {
+    return Upauli128(x ^ o.x, z ^ o.z);
+  }
+
   int weight() const { return std::popcount(x | z); }
 
   // Apply transform that maps operator `c` into Y (used to enforce avoidance).

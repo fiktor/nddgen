@@ -178,13 +178,13 @@ static bool build_and_solve_O6(int n, const Upauli128 *vs,
   Upauli128 u{};
   for (int j = 0; j < n - 1; ++j) {
     if (t[j] & 1u) {
-      u.add(vs[j]);
+      u ^= vs[j];
     }
   }
   if (t[n - 1] & 1u) {
-    u.add(tilde1);
+    u ^= tilde1;
   }
-  u.add(tilde2);
+  u ^= tilde2;
 
   u.x &= mask_n;
   u.z &= mask_n;
@@ -201,7 +201,7 @@ static bool find_u_random(int n, const Upauli128 *vs, const Upauli128 *ws,
   Upauli128 last_v = vs[n - 1];
   Upauli128 last_w = ws[n - 1];
   Upauli128 last_v_plus_w = last_v;
-  last_v_plus_w.add(last_w);
+  last_v_plus_w ^= last_w;
   Upauli128 choices[3] = {last_v, last_w, last_v_plus_w};
 
   // 6 possible (tilde1,tilde2) choices (ordered)

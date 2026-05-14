@@ -9,7 +9,7 @@
 
 namespace nddgen {
 
-struct GenNddOptions {
+struct GenNddV2Options {
   // Hard stop. Typical: 200-1000 for k=1, smaller for large k.
   int max_u1_trials = 400;
 
@@ -27,7 +27,7 @@ struct GenNddOptions {
   int max_random_samples = 6000;
 
   // Randomly flip preferred per-qubit orientation with this probability.
-  double orient_flip_prob = 0.05;
+  double orient_flip_prob = 0.1;
 
   // Time budget (anytime behavior).
   std::chrono::nanoseconds time_budget = std::chrono::milliseconds(800);
@@ -83,6 +83,6 @@ struct GenNddResult {
 GenNddResult gen_ndd_v2(int n, int k, const Upauli128 *vs, const Upauli128 *ws,
                         const std::array<double, 9> &u12_costs,
                         bool must_anticommute, int max_sols,
-                        const GenNddOptions &opt = {});
+                        const GenNddV2Options &opt = {});
 
 } // namespace nddgen
